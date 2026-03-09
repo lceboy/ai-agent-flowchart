@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent 工作流程图</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fff;
+        }
+
+        .flow-container {
+            position: relative;
+            padding: 40px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .node {
+            position: relative;
+            padding: 20px 30px;
+            border-radius: 16px;
+            margin: 20px auto;
+            max-width: 400px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 16px;
+            line-height: 1.6;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .node:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .node-start-end {
+            background: linear-gradient(135deg, #6C5CE7 0%, #5A4BD1 100%);
+            border-radius: 50px;
+            padding: 25px 40px;
+        }
+
+        .node-planning {
+            background: linear-gradient(135deg, #0984E3 0%, #0773C5 100%);
+        }
+
+        .node-action {
+            background: linear-gradient(135deg, #00B894 0%, #009D7E 100%);
+        }
+
+        .node-observe {
+            background: linear-gradient(135deg, #FDCB6E 0%, #E0B050 100%);
+            color: #333;
+        }
+
+        .node-memory {
+            background: linear-gradient(135deg, #E17055 0%, #C9614A 100%);
+        }
+
+        .node-decision {
+            background: linear-gradient(135deg, #FD79A8 0%, #E06B95 100%);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            padding: 40px 60px;
+            max-width: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 140px;
+        }
+
+        .node-tools {
+            background: linear-gradient(135deg, #A29BFE 0%, #8F88E8 100%);
+            font-size: 14px;
+            padding: 15px 25px;
+        }
+
+        .connector {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 40px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
+            z-index: 1;
+        }
+
+        .connector-horizontal {
+            position: absolute;
+            height: 4px;
+            background: linear-gradient(to right, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
+            z-index: 1;
+        }
+
+        .arrow-down {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 15px solid rgba(255,255,255,0.5);
+            z-index: 2;
+        }
+
+        .subgraph {
+            border: 2px dashed rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 30px 0;
+            position: relative;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .subgraph-title {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+            padding: 5px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            max-width: 700px;
+            margin: 20px auto;
+        }
+
+        .tool-item {
+            background: linear-gradient(135deg, #A29BFE 0%, #8F88E8 100%);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tool-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(162, 155, 254, 0.3);
+        }
+
+        .memory-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+
+        .memory-item {
+            background: linear-gradient(135deg, #E17055 0%, #C9614A 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .decision-branches {
+            display: flex;
+            justify-content: center;
+            gap: 100px;
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .branch-label {
+            position: absolute;
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+            background: rgba(0,0,0,0.3);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .particle {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.4); }
+            50% { box-shadow: 0 0 0 20px rgba(255,255,255,0); }
+        }
+
+        .flow-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            background: linear-gradient(to bottom, transparent, rgba(108, 92, 231, 0.5), transparent);
+            z-index: 0;
+        }
+
+        .title-section {
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+
+        .title-section h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #a29bfe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .title-section p {
+            color: rgba(255,255,255,0.6);
+            font-size: 1.2rem;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            padding: 30px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            margin: 40px auto;
+            max-width: 900px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            padding: 8px 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 20px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+
+        .dashed-connector {
+            border-left: 3px dashed rgba(255,255,255,0.3);
+            height: 60px;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .loop-arrow {
+            position: absolute;
+            right: -80px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 60px;
+            height: 2px;
+            background: rgba(255,255,255,0.3);
+        }
+
+        .loop-arrow::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -4px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid rgba(255,255,255,0.3);
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+        }
+
+        @media (max-width: 768px) {
+            .title-section h1 { font-size: 2rem; }
+            .node { max-width: 90%; font-size: 14px; }
+            .tools-grid { grid-template-columns: repeat(2, 1fr); }
+            .memory-box { grid-template-columns: 1fr; }
+            .decision-branches { flex-direction: column; gap: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景粒子 -->
+    <div id="particles"></div>
+
+    <div class="title-section">
+        <h1>🤖 AI Agent 工作流程</h1>
+        <p>ReAct / CoT / Plan-and-Execute 架构可视化</p>
+    </div>
+
+    <div class="flow-container">
+        <!-- 图例 -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #6C5CE7;"></div>
+                <span>开始/结束</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #0984E3;"></div>
+                <span>规划阶段</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #00B894;"></div>
+                <span>执行动作</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FDCB6E;"></div>
+                <span>观察反馈</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FD79A8;"></div>
+                <span>决策判断</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #E17055;"></div>
+                <span>记忆系统</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #A29BFE;"></div>
+                <span>工具调用</span>
+            </div>
+        </div>
+
+        <!-- 流程开始 -->
+        <div class="node node-start-end" id="node-a">
+            🧑 用户输入任务
+        </div>
+
+        <div style="height: 30px; position: relative;">
+            <div class="connector" style="height: 30px;"></div>
+            <div class="arrow-down" style="top: 25px;"></div>
+        </div>
+
+        <!-- 任务理解 -->
+        <div class="node node-planning" id="node-b">
+            🧠 任务理解<br>
+            <span style="font-size: 13px; opacity: 0.9;">解析用户意图与目标</span>
+        </div>
+
+        <div style="height: 30px; position: relative;">
+            <div class="connector" style="height: 30px;"></div>
+            <div class="arrow-down" style="top: 25px;"></div>
+        </div>
+
+        <!-- 任务规划 -->
+        <div class="node node-planning" id="node-c">
+            📋 任务规划 Planning<br>
+            <span style="font-size: 13px; opacity: 0.9;">将复杂任务拆解为子步骤<br>策略: ReAct / CoT / Plan-and-Execute</span>
+        </div>
+
+        <div style="height: 30px; position: relative;">
+            <div class="connector" style="height: 30px;"></div>
+            <div class="arrow-down" style="top: 25px;"></div>
+        </div>
+
+        <!-- 推理 -->
+        <div class="node node-action" id="node-d">
+            💭 推理 Reasoning<br>
+            <span style="font-size: 13px; opacity: 0.9;">分析当前状态，决定下一步行动</span>
+        </div>
+
+        <!-- 记忆系统连接示意 -->
+        <div style="position: relative; height: 40px;">
+            <div style="position: absolute; left: 20%; top: 0; width: 2px; height: 40px; background: rgba(225, 112, 85, 0.4); border-left: 2px dashed rgba(225, 112, 85, 0.6);"></div>
+            <div style="position: absolute; right: 20%; top: 0; width: 2px; height: 40px; background: rgba(225, 112, 85, 0.4); border-left: 2px dashed rgba(225, 112, 85, 0.6);"></div>
+            <div style="position: absolute; left: 20%; top: 35px; width: 60%; height: 2px; background: rgba(225, 112, 85, 0.4); border-top: 2px dashed rgba(225, 112, 85, 0.6);"></div>
+        </div>
+
+        <!-- 决策点1 -->
+        <div class="node node-decision" id="node-e">
+            🔧 是否需要<br>调用工具?
+        </div>
+
+        <!-- 决策分支 -->
+        <div style="position: relative; height: 80px; margin: 20px 0;">
+            <div style="position: absolute; left: 30%; top: 0; width: 2px; height: 40px; background: rgba(255,255,255,0.3);"></div>
+            <div style="position: absolute; right: 30%; top: 0; width: 2px; height: 40px; background: rgba(255,255,255,0.3);"></div>
+            <div style="position: absolute; left: 30%; top: 0; width: 40%; height: 2px; background: rgba(255,255,255,0.3);"></div>
+
+            <div style="position: absolute; left: 25%; top: 45px; background: rgba(0,0,0,0.4); padding: 4px 12px; border-radius: 12px; font-size: 12px; color: #00B894;">是</div>
+            <div style="position: absolute; right: 25%; top: 45px; background: rgba(0,0,0,0.4); padding: 4px 12px; border-radius: 12px; font-size: 12px; color: #FD79A8;">否</div>
+        </div>
+
+        <!-- 工具调用分支 -->
+        <div style="display: flex; justify-content: center; gap: 100px; flex-wrap: wrap;">
+            <div style="flex: 1; max-width: 400px;">
+                <div class="node node-action" id="node-f">
+                    ⚡ 工具调用 Tool Use
+                </div>
+
+                <div style="height: 20px; position: relative;">
+                    <div class="connector" style="height: 20px;"></div>
+                </div>
+
+                <!-- 工具箱子图 -->
+                <div class="subgraph">
+                    <div class="subgraph-title">🧰 工具箱</div>
+                    <div class="tools-grid">
+                        <div class="tool-item">🔍 搜索引擎</div>
+                        <div class="tool-item">💻 代码执行</div>
+                        <div class="tool-item">📁 文件读写</div>
+                        <div class="tool-item">🌐 API 调用</div>
+                        <div class="tool-item">📊 数据分析</div>
+                    </div>
+                </div>
+
+                <div style="height: 20px; position: relative;">
+                    <div class="connector" style="height: 20px;"></div>
+                    <div class="arrow-down" style="top: 15px;"></div>
+                </div>
+
+                <!-- 观察结果 -->
+                <div class="node node-observe" id="node-g">
+                    👁️ 观察结果 Observation<br>
+                    <span style="font-size: 13px;">分析工具返回的数据</span>
+                </div>
+
+                <div style="height: 30px; position: relative;">
+                    <div class="connector" style="height: 30px;"></div>
+                    <div class="arrow-down" style="top: 25px;"></div>
+                </div>
+
+                <!-- 决策点2 -->
+                <div class="node node-decision" id="node-h" style="max-width: 240px; min-height: 120px; padding: 30px;">
+                    ✅ 子任务<br>是否完成?
+                </div>
+
+                <!-- 循环回指 -->
+                <div style="position: relative; height: 100px; margin-top: 20px;">
+                    <div style="position: absolute; left: 50%; top: 0; width: 2px; height: 40px; background: rgba(255,255,255,0.3);"></div>
+                    <div style="position: absolute; left: 20%; top: 40px; width: 30%; height: 2px; background: rgba(255,255,255,0.3);"></div>
+                    <div style="position: absolute; left: 20%; top: 0; width: 2px; height: 40px; background: rgba(255,255,255,0.3);"></div>
+                    <div style="position: absolute; left: 10%; top: -200px; width: 2px; height: 200px; background: rgba(255,255,255,0.2); border-left: 2px dashed rgba(253, 203, 110, 0.6);"></div>
+                    <div style="position: absolute; left: 10%; top: -200px; width: 40%; height: 2px; background: rgba(255,255,255,0.2); border-top: 2px dashed rgba(253, 203, 110, 0.6);"></div>
+
+                    <div style="position: absolute; left: 5%; top: -220px; background: rgba(253, 203, 110, 0.2); padding: 4px 10px; border-radius: 8px; font-size: 11px; color: #FDCB6E;">未完成，需调整</div>
+                    <div style="position: absolute; right: 20%; top: 50px; background: rgba(0, 184, 148, 0.2); padding: 4px 10px; border-radius: 8px; font-size: 11px; color: #00B894;">已完成</div>
+                </div>
+            </div>
+
+            <!-- 否分支直接到整合 -->
+            <div style="flex: 1; max-width: 300px; display: flex; flex-direction: column; justify-content: center;">
+                <div style="height: 200px; position: relative;">
+                    <div style="position: absolute; right: 50%; top: 0; width: 2px; height: 100%; background: rgba(255,255,255,0.2); border-right: 2px dashed rgba(253, 121, 168, 0.6);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 决策点3 -->
+        <div style="margin-top: 40px;">
+            <div class="node node-decision" id="node-i">
+                📝 所有子任务<br>是否完成?
+            </div>
+
+            <div style="position: relative; height: 80px; margin: 20px 0;">
+                <div style="position: absolute; left: 30%; top: 0; width: 2px; height: 40px; background: rgba(255,255,255,0.3);"></div>
+                <div style="position: absolute; right: 30%; top: 0; width: 2px; height: 40px; background: rgba(255,255,255,0.3);"></div>
+                <div style="position: absolute; left: 30%; top: 0; width: 40%; height: 2px; background: rgba(255,255,255,0.3);"></div>
+
+                <div style="position: absolute; left: 20%; top: 45px; background: rgba(0,0,0,0.4); padding: 4px 12px; border-radius: 12px; font-size: 12px; color: #FDCB6E;">还有下一个子任务</div>
+                <div style="position: absolute; right: 20%; top: 45px; background: rgba(0,0,0,0.4); padding: 4px 12px; border-radius: 12px; font-size: 12px; color: #00B894;">全部完成</div>
+            </div>
+
+            <!-- 循环回推理 -->
+            <div style="position: relative; height: 60px;">
+                <div style="position: absolute; left: 30%; top: -400px; width: 2px; height: 400px; background: rgba(255,255,255,0.15); border-left: 2px dashed rgba(9, 132, 227, 0.4);"></div>
+                <div style="position: absolute; left: 30%; top: -400px; width: 20%; height: 2px; background: rgba(255,255,255,0.15); border-top: 2px dashed rgba(9, 132, 227, 0.4);"></div>
+            </div>
+        </div>
+
+        <!-- 整合结果 -->
+        <div class="node node-action" id="node-j">
+            📦 整合结果<br>
+            <span style="font-size: 13px; opacity: 0.9;">汇总所有子任务输出</span>
+        </div>
+
+        <div style="height: 30px; position: relative;">
+            <div class="connector" style="height: 30px;"></div>
+            <div class="arrow-down" style="top: 25px;"></div>
+        </div>
+
+        <!-- 流程结束 -->
+        <div class="node node-start-end" id="node-k">
+            📤 返回最终结果给用户
+        </div>
+
+        <!-- 记忆系统子图 -->
+        <div class="subgraph" style="margin-top: 60px;">
+            <div class="subgraph-title">💾 记忆系统 Memory</div>
+            <div class="memory-box">
+                <div class="memory-item">
+                    <div style="font-size: 24px; margin-bottom: 8px;">⚡</div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">短期记忆</div>
+                    <div style="font-size: 12px; opacity: 0.9;">当前任务上下文<br>中间结果</div>
+                </div>
+                <div class="memory-item">
+                    <div style="font-size: 24px; margin-bottom: 8px;">🧠</div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">长期记忆</div>
+                    <div style="font-size: 12px; opacity: 0.9;">历史知识<br>用户偏好</div>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 15px; font-size: 12px; color: rgba(255,255,255,0.6);">
+                ↔️ 与推理节点和观察节点进行读写交互
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align: center; padding: 40px; color: rgba(255,255,255,0.4); font-size: 14px;">
+        <p>AI Agent Architecture Visualization • Generated with Interactive Flow</p>
+    </div>
+
+    <script>
+        // 创建背景粒子
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                container.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        // GSAP 动画
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 节点入场动画
+        const nodes = document.querySelectorAll('.node, .tool-item, .memory-item');
+        nodes.forEach((node, index) => {
+            gsap.from(node, {
+                scrollTrigger: {
+                    trigger: node,
+                    start: 'top 85%',
+                    toggleActions: 'play none none reverse'
+                },
+                y: 50,
+                opacity: 0,
+                duration: 0.6,
+                delay: index * 0.05,
+                ease: 'power3.out'
+            });
+        });
+
+        // 脉冲动画给关键节点
+        gsap.to('.node-start-end', {
+            boxShadow: '0 0 30px rgba(108, 92, 231, 0.6)',
+            duration: 2,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut'
+        });
+
+        // 决策节点旋转微动效
+        gsap.to('.node-decision', {
+            rotation: 2,
+            duration: 3,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+            stagger: 0.5
+        });
+
+        // 连接线绘制动画
+        const connectors = document.querySelectorAll('.connector');
+        connectors.forEach((conn, i) => {
+            gsap.from(conn, {
+                scrollTrigger: {
+                    trigger: conn,
+                    start: 'top 90%'
+                },
+                scaleY: 0,
+                transformOrigin: 'top center',
+                duration: 0.4,
+                delay: i * 0.1,
+                ease: 'power2.out'
+            });
+        });
+
+        // 子图展开动画
+        const subgraphs = document.querySelectorAll('.subgraph');
+        subgraphs.forEach(sub => {
+            gsap.from(sub, {
+                scrollTrigger: {
+                    trigger: sub,
+                    start: 'top 85%'
+                },
+                scale: 0.9,
+                opacity: 0,
+                duration: 0.8,
+                ease: 'back.out(1.7)'
+            });
+        });
+
+        // 工具项悬停效果
+        document.querySelectorAll('.tool-item').forEach(item => {
+            item.addEventListener('mouseenter', () => {
+                gsap.to(item, { scale: 1.05, duration: 0.3 });
+            });
+            item.addEventListener('mouseleave', () => {
+                gsap.to(item, { scale: 1, duration: 0.3 });
+            });
+        });
+
+        // 节点点击涟漪效果
+        document.querySelectorAll('.node').forEach(node => {
+            node.addEventListener('click', function(e) {
+                const ripple = document.createElement('div');
+                ripple.style.position = 'absolute';
+                ripple.style.borderRadius = '50%';
+                ripple.style.background = 'rgba(255,255,255,0.6)';
+                ripple.style.transform = 'scale(0)';
+                ripple.style.animation = 'ripple 0.6s linear';
+                ripple.style.left = (e.offsetX - 50) + 'px';
+                ripple.style.top = (e.offsetY - 50) + 'px';
+                ripple.style.width = '100px';
+                ripple.style.height = '100px';
+                ripple.style.pointerEvents = 'none';
+
+                this.style.position = 'relative';
+                this.style.overflow = 'hidden';
+                this.appendChild(ripple);
+
+                setTimeout(() => ripple.remove(), 600);
+            });
+        });
+
+        // 添加涟漪动画样式
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes ripple {
+                to {
+                    transform: scale(4);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 流程高亮演示
+        let currentStep = 0;
+        const flowSteps = ['node-a', 'node-b', 'node-c', 'node-d', 'node-e', 'node-f', 'node-g', 'node-h', 'node-i', 'node-j', 'node-k'];
+
+        function highlightFlow() {
+            flowSteps.forEach((id, index) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    setTimeout(() => {
+                        el.style.boxShadow = '0 0 40px rgba(255,255,255,0.8)';
+                        el.style.transform = 'scale(1.05)';
+                        setTimeout(() => {
+                            el.style.boxShadow = '';
+                            el.style.transform = '';
+                        }, 800);
+                    }, index * 400);
+                }
+            });
+        }
+
+        // 点击标题触发流程演示
+        document.querySelector('.title-section h1').addEventListener('click', highlightFlow);
+
+        // 自动演示一次
+        setTimeout(highlightFlow, 2000);
+    </script>
+</body>
+</html>
